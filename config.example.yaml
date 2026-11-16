@@ -1,0 +1,153 @@
+# apexwatch configuration  (copy to config.yaml and edit)
+# Secrets can be pulled from the environment:  bot_token: "${TELEGRAM_TOKEN}"
+
+general:
+  name: apexcam            # camera name used in filenames and messages
+  log_level: INFO
+  log_file: null           # e.g. /var/log/apexwatch.log
+  data_dir: ./recordings   # where clips and snapshots are written (dated sub-folders)
+
+camera:
+  # jieli_ctp : Apexcam M80 Air / Live DV / Apex DV cameras over their own Wi-Fi (default)
+  # ffmpeg    : anything ffmpeg can open - rtsp://, http://, /dev/video0, "video=USB Capture" (Windows dshow)
+  # mjpeg_http: an HTTP multipart MJPEG stream (another apexwatch, motion's :8081 stream, ...)
+  type: jieli_ctp
+  host: 192.168.1.1        # the camera is the Wi-Fi access point and always has this address
+  ctp_port: 3333
+  udp_port: 2224           # local UDP port the live JPEG stream is received on
+  transport: udp           # udp (verified) | tcp (port 2229, experimental)
+  width: 1280              # requested live-stream size; the camera may answer with what it supports
+  height: 720
+  fps: 25
+  keepalive_seconds: 10
+  stale_seconds: 5         # reconnect when no video for this long
+  reconnect_min_seconds: 2
+  reconnect_max_seconds: 30
+  # --- only for type: ffmpeg ---
+  url: null                # rtsp://..., /dev/video0, video=Apexcam
+  ffmpeg_fps: 10           # decode at this rate (saves CPU); 0 = native
+  ffmpeg_scale: null       # e.g. 1280:-2
+  ffmpeg_input_args: []    # extra args before -i, e.g. ["-video_size", "1280x720"]
+
+wifi:
+  auto_connect: false      # re-join the camera's Wi-Fi when the stream drops (nmcli on Linux, netsh on Windows)
+  ssid: "Action Cam-XXXX"  # exact SSID shown on the camera screen (older firmware: "Live DV")
+  password: "12345678"     # factory default
+  interface: null          # e.g. wlan1 - the adapter dedicated to the camera
+
+detection:
+  enabled: true
+  armed: true
+  analysis_width: 320      # frames are downscaled to this width before differencing
+  sensitivity: 25          # per-pixel brightness delta (0-255) that counts as "changed"; lower = more sensitive
+  min_changed_percent: 1.5 # % of the (zoned) image that must change to call it motion
+  min_frames: 2            # consecutive motion frames before an event starts (filters single-frame noise)
+  background_seconds: 2.0  # how fast the background model absorbs changes (lighting, a parked car); larger = slower
+  frame_skip: 0            # analyse every (n+1)-th frame to save CPU
+  zones: []                # restrict/exclude areas, values in % of the image, e.g.
+  #  - { x: 0,  y: 30, w: 100, h: 70, mode: include }   # only the lower 70 %
+  #  - { x: 70, y: 0,  w: 30,  h: 20, mode: exclude }   # ignore a tree in the top-right
+  schedule: []             # empty = detect 24/7; otherwise only inside these windows, e.g.
+  #  - { days: [mon, tue, wed, thu, fri], start: "18:00", end: "07:00" }
+  #  - { days: [sat, sun], start: "00:00", end: "23:59" }
+
+recording:
+  enabled: true
+  mode: event              # event: pre-roll + motion + post-roll | fixed: always record fixed_seconds per trigger
+  pre_roll_seconds: 5      # footage kept from BEFORE motion started
+  post_roll_seconds: 10    # keep recording this long after motion stops
+  fixed_seconds: 30        # used when mode: fixed (or "Record now" in the dashboard)
+  max_clip_seconds: 120    # hard cap per clip; a new event starts if motion continues
+  min_clip_seconds: 2      # discard shorter clips
+  cooldown_seconds: 5      # wait after a clip before a new one can start
+  container: mp4           # mp4 | mkv | avi
+  encode: h264             # h264 (needs ffmpeg) | copy (keeps camera MJPEG, no CPU; large files)
+  h264_crf: 23
+  h264_preset: veryfast
+  snapshot: true           # also save a JPEG at the moment motion was detected
+  filename: "{name}_{date}_{time}"
+  retention_days: 14       # delete local clips older than this (null = keep forever)
+  retention_max_gb: null   # and/or cap the recordings folder size
+
+notifications:
+  attach_video: true
+  attach_snapshot: true
+  max_attachment_mb: 45    # Telegram bots accept up to 50 MB; ntfy.sh ~15 MB (self-hosted configurable)
+  retry_attempts: 5
+  retry_backoff_seconds: 10
+  message: "Motion detected on {name} at {datetime} (clip {duration:.0f}s, peak {peak:.1f}%)"
+  # EVERY enabled destination receives EVERY event.  Add as many as you like, of any type, in any mix.
+  destinations:
+    - type: local
+      name: usb-disk
+      path: /mnt/usb/apexcam        # Windows: "D:/apexcam"
+      mode: copy                    # copy | move | link
+      subfolder_by_date: true
+      enabled: true
+
+    - type: telegram
+      name: my-phone
+      bot_token: "${TELEGRAM_BOT_TOKEN}"
+      chat_ids: ["${TELEGRAM_CHAT_ID}"]
+      enabled: false
+
+    - type: ntfy
+      name: ntfy
+      url: https://ntfy.sh          # or your self-hosted server (reachable over Tailscale, say)
+      topic: "${NTFY_TOPIC:-apexcam-alerts}"
+      token: null                   # or username/password
+      priority: 4
+      attach: video                 # video | snapshot | none
+      enabled: false
+
+    - type: email
+      name: gmail
+      host: smtp.gmail.com
+      port: 587
+      security: starttls
+      username: "${SMTP_USER}"
+      password: "${SMTP_PASS}"      # Gmail: an "App password"
+      from: "${SMTP_USER}"
+      to: ["you@example.com"]
+      attach_video: true
+      enabled: false
+
+    - type: gdrive
+      name: google-drive
+      auth: oauth                   # oauth (run: apexwatch gdrive-auth) | service_account
+      client_id: "${GDRIVE_CLIENT_ID}"
+      client_secret: "${GDRIVE_CLIENT_SECRET}"
+      token_file: ~/.config/apexwatch/gdrive-token.json
+      folder_id: null               # destination folder id (from its URL); null = My Drive root
+      subfolder_by_date: true
+      enabled: false
+
+    - type: rclone                  # any cloud rclone supports (Drive, OneDrive, Dropbox, S3, SFTP, NAS...)
+      name: rclone-drive
+      remote: "gdrive:apexcam"
+      enabled: false
+
+    - type: webhook                 # Home Assistant, n8n, Discord webhooks, ...
+      name: homeassistant
+      url: "http://homeassistant.local:8123/api/webhook/apexcam"
+      include_file: snapshot        # none | snapshot | video
+      enabled: false
+
+    - type: command                 # run anything: scp, rsync, your own script
+      name: scp-to-nas
+      command: ["scp", "{video}", "nas:/volume1/cam/"]
+      enabled: false
+
+server:
+  enabled: true
+  bind: 0.0.0.0            # bind to your Tailscale IP (100.x.y.z) to expose it ONLY on the tailnet
+  port: 8080
+  username: null           # basic auth for the dashboard/stream (recommended if not Tailscale-only)
+  password: null
+  stream_fps: 0            # throttle the /stream.mjpg output (0 = every frame)
+  stream_quality: 0        # re-encode stream JPEGs to this quality (0 = pass-through)
+
+rtsp_publish:
+  enabled: false           # push H.264 to a MediaMTX server (docker compose includes one)
+  url: rtsp://127.0.0.1:8554/apexcam
+  fps: 15

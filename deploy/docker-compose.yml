@@ -1,0 +1,59 @@
+# docker compose -f deploy/docker-compose.yml up -d
+# Services:
+#   apexwatch  - camera client, motion recording, notifications, dashboard  http://host:8080
+#   motioneye  - motionEye UI                                                http://host:8765
+#   mediamtx   - RTSP relay (optional; enable rtsp_publish in config.yaml)   rtsp://host:8554/apexcam
+#
+# NOTE: apexwatch uses network_mode: host so it can talk to the camera's Wi-Fi (192.168.1.1) and receive
+# the UDP video stream on port 2224 without NAT games.  On Docker Desktop / WSL2, host networking is
+# limited; run apexwatch natively there (scripts/install-linux.sh) and only use compose for motionEye.
+services:
+  apexwatch:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: apexwatch:local
+    container_name: apexwatch
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - NTFY_TOPIC=${NTFY_TOPIC:-}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - GDRIVE_CLIENT_ID=${GDRIVE_CLIENT_ID:-}
+      - GDRIVE_CLIENT_SECRET=${GDRIVE_CLIENT_SECRET:-}
+    volumes:
+      - ../config.yaml:/config/config.yaml:ro
+      - ../recordings:/recordings
+      - apexwatch-state:/root/.config/apexwatch
+      # - /mnt/usb/apexcam:/mnt/usb/apexcam      # a 'local' destination path, if any
+
+  motioneye:
+    image: ghcr.io/motioneye-project/motioneye:edge
+    container_name: motioneye
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - motioneye-config:/etc/motioneye
+      - ../recordings/motioneye:/var/lib/motioneye
+      - ..:/opt/apexwatch:ro          # so the "Run a command" hook can call scripts/motion-hook.sh
+    # In motionEye add a camera: Camera Type "Network Camera", URL http://<docker host LAN or tailscale IP>:8080/stream.mjpg
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: mediamtx
+    restart: unless-stopped
+    ports:
+      - "8554:8554"
+      - "8888:8888"     # HLS  http://host:8888/apexcam
+      - "8889:8889"     # WebRTC
+    environment:
+      - MTX_PROTOCOLS=tcp
+
+volumes:
+  apexwatch-state:
+  motioneye-config:

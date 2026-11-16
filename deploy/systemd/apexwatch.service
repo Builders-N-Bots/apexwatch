@@ -1,0 +1,19 @@
+[Unit]
+Description=apexwatch - camera motion monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP_DIR__
+Environment=APEXWATCH_CONFIG=__CONFIG__
+# Put secrets in this file as KEY=value lines (chmod 600):
+EnvironmentFile=-__APP_DIR__/secrets.env
+ExecStart=__APP_DIR__/.venv/bin/apexwatch run -c __CONFIG__
+Restart=always
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
