@@ -1,20 +1,41 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "apexwatch"
-version = "0.1.0"
+version = "0.1.0a1"
 description = "24/7 security monitor for the Apexcam M80 Air (and other Jieli-based Wi-Fi action cams): live view, motion-triggered recording, and fan-out notifications."
 readme = "README.md"
-requires-python = ">=3.9"
-license = { text = "MIT" }
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Builders-N-Bots" }]
+keywords = ["security-camera", "motion-detection", "action-camera", "apexcam", "jieli", "motioneye",
+            "telegram", "ntfy", "home-security", "self-hosted", "tailscale"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Home Automation",
+    "Topic :: Multimedia :: Video :: Capture",
+    "Topic :: Security",
+]
 dependencies = [
     "numpy>=1.24",
     "pillow>=9.0",
     "requests>=2.28",
     "PyYAML>=6.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Builders-N-Bots/apexwatch"
+Issues = "https://github.com/Builders-N-Bots/apexwatch/issues"
+Changelog = "https://github.com/Builders-N-Bots/apexwatch/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]

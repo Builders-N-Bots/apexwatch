@@ -4,7 +4,7 @@ apexwatch is plain Python, so it runs natively.  **This path is untested by the 
 standard Windows tooling, but please report what breaks.
 
 ```powershell
-git clone <your repo> apexwatch; cd apexwatch
+git clone https://github.com/Builders-N-Bots/apexwatch.git; cd apexwatch
 Set-ExecutionPolicy -Scope Process Bypass
 .\deploy\windows\install.ps1          # python + ffmpeg via winget, venv, config.yaml, firewall rules
 # connect Windows Wi-Fi to the camera (Action Cam-xxxx / 12345678), then:

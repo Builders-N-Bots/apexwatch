@@ -1,0 +1,37 @@
+name: Camera compatibility report
+description: Tell us whether apexwatch works with your camera (works or not - both help!)
+labels: [camera-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run `apexwatch probe` while connected to the camera's Wi-Fi and paste the output below.
+        **Remove the `uuid` value** (it contains your camera's MAC address).
+  - type: input
+    id: camera
+    attributes:
+      label: Camera brand, model and firmware
+      placeholder: Apexcam M80 Air, jl35ip79r_4.2.8
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Phone app the camera uses
+      placeholder: Apex DV / Live DV / DVRunning / other
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works - live video and recording
+        - Handshake works but no video
+        - Camera does not answer on port 3333
+        - Works over USB / HDMI instead
+    validations:
+      required: true
+  - type: textarea
+    id: probe
+    attributes:
+      label: Output of `apexwatch probe`
+      render: json
