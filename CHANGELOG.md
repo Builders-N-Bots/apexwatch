@@ -24,6 +24,7 @@ First public pre-release. **Not yet verified on a physical Apexcam M80 Air**: pl
 
 ### Fixed
 - Windows: an ICMP "port unreachable" reply no longer interrupts the UDP video stream.
+- Python 3.10: ffmpeg clips (mp4/mkv) failed to finalise with "flush of closed file".
 
 [Unreleased]: https://github.com/Builders-N-Bots/apexwatch/compare/v0.1.0-alpha.1...HEAD
 [0.1.0-alpha.1]: https://github.com/Builders-N-Bots/apexwatch/releases/tag/v0.1.0-alpha.1

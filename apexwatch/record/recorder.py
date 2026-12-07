@@ -88,8 +88,8 @@ class _ClipWriter:
             self.avi.close()
         elif self.proc:
             try:
-                if self.proc.stdin:
-                    self.proc.stdin.close()
+                # communicate() closes stdin itself (that is ffmpeg's end-of-input). Closing it
+                # first breaks on Python 3.10, where communicate() flushes stdin before closing it.
                 _, err = self.proc.communicate(timeout=120)
                 if self.proc.returncode != 0:
                     log.error("ffmpeg clip writer failed: %s", err.decode(errors="replace")[-500:])
