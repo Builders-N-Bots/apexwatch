@@ -1,0 +1,9 @@
+# Keep Linux line endings on shell scripts even when cloned on Windows (CRLF breaks bash).
+*.sh        text eol=lf
+*.py        text eol=lf
+*.service   text eol=lf
+*.conf      text eol=lf
+Dockerfile  text eol=lf
+# Windows scripts keep Windows line endings.
+*.ps1       text eol=crlf
+*.bat       text eol=crlf

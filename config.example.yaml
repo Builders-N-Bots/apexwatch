@@ -6,6 +6,8 @@ general:
   log_level: INFO
   log_file: null           # e.g. /var/log/apexwatch.log
   data_dir: ./recordings   # where clips and snapshots are written (dated sub-folders)
+                           # Windows: "F:/HurtLocker/room-sec"   WSL: "/mnt/f/HurtLocker/room-sec"
+                           # Keep this OUTSIDE the code folder: the dashboard serves every file in it.
 
 camera:
   # jieli_ctp : Apexcam M80 Air / Live DV / Apex DV cameras over their own Wi-Fi (default)
@@ -83,7 +85,7 @@ notifications:
       path: /mnt/usb/apexcam        # Windows: "D:/apexcam"
       mode: copy                    # copy | move | link
       subfolder_by_date: true
-      enabled: true
+      enabled: false                # turn on after setting a real path
 
     - type: telegram
       name: my-phone
