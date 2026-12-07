@@ -309,6 +309,10 @@ class JieliCtpSource(BaseSource):
             data, _ = sock.recvfrom(65535)
         except socket.timeout:
             return False
+        except ConnectionResetError:
+            # Windows reports an ICMP "port unreachable" (e.g. for a hole-punch packet) as an error
+            # on the next recvfrom; it says nothing about the video stream, so keep listening.
+            return False
         ras.feed_datagram(data)
         return True
 

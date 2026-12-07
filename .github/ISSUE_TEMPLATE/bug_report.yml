@@ -1,0 +1,45 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Remove bot tokens, passwords, e-mail addresses and Tailscale IPs** from anything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: camera
+    attributes:
+      label: Camera model and firmware
+      description: From the camera's System Settings → FM Version.
+      placeholder: Apexcam M80 Air, jl35ip79r_4.2.8
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where does apexwatch run?
+      options:
+        - Linux (native)
+        - WSL2 on Windows
+        - Windows (native)
+        - Docker
+        - Raspberry Pi
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: apexwatch version
+      description: Output of `apexwatch version`.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Run with `--log-level DEBUG` and paste the relevant part.
+      render: text

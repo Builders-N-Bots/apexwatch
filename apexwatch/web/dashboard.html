@@ -29,7 +29,9 @@
   a { color:var(--accent); }
   .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:13px; }
   .kv div:nth-child(odd){ color:var(--muted); }
-  .kv div:nth-child(even), #notifs td { word-break:break-all; }
+  .kv div:nth-child(even) { overflow-wrap:anywhere; }
+  #notifs td:nth-child(2) { white-space:nowrap; }
+  #notifs td:nth-child(3) { overflow-wrap:anywhere; }
   #motionbar { height:6px; background:#262a33; border-radius:3px; overflow:hidden; margin-top:8px; }
   #motionbar div { height:100%; width:0; background:var(--ok); transition:width .2s; }
   .muted { color:var(--muted); }
@@ -81,6 +83,19 @@
 const $ = s => document.querySelector(s);
 $('#port').textContent = location.port || '80';
 function fmt(ts){ return ts ? new Date(ts*1000).toLocaleString() : '-'; }
+function esc(v){ return v == null ? '' : String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+// show file names instead of full paths so results stay readable
+function short(v){ v = String(v||''); if (v.includes('://')) return esc(v); return esc(v.replace(/(?:[A-Za-z]:)?[\\/][^,\s]*[\\/]([^\\/,\s]+)/g, '$1')); }
+function cameraRows(i){
+  const v = i.video_param || {};
+  const rows = [];
+  if (i.ssid) rows.push(['Camera Wi-Fi', esc(i.ssid)]);
+  if (i.firmware) rows.push(['Firmware', esc(i.firmware)]);
+  if (i.battery_level != null) rows.push(['Battery', esc(i.battery_level) + ' / 4']);
+  if (i.sd_online != null) rows.push(['SD card', i.sd_online === '1' ? 'inserted' : 'none (not needed)']);
+  if (v.w) rows.push(['Camera stream', `${esc(v.w)}×${esc(v.h)} @ ${esc(v.fps)} fps`]);
+  return rows;
+}
 function rel(p){ return p ? '/recordings/' + p.split(/[\\/]/).slice(-2).join('/') : null; }
 async function post(u, body){ const r = await fetch(u,{method:'POST', headers:{'Content-Type':'application/json'}, body: body?JSON.stringify(body):undefined}); return r.json(); }
 $('#arm').onclick = () => post('/api/arm').then(refresh);
@@ -99,12 +114,12 @@ async function refresh(){
     const kv = [['Uptime', s.uptime_h + ' h'], ['Frames', s.frames], ['Dropped (decode)', s.decode_errors], ['Motion level', (s.changed_percent||0).toFixed(2)+' %'],
       ['Threshold', s.detection_threshold + ' %'], ['Mode', s.recording_mode], ['Pre / post roll', s.pre_roll + 's / ' + s.post_roll + 's'],
       ['Stream clients', s.stream_clients], ['Disk free', (s.disk_free_gb||0).toFixed(1) + ' GB'], ['Events', s.events], ['Notified', `${s.notify.sent} ok / ${s.notify.failed} failed / ${s.notify.queued} queued`],
-      ['Camera', JSON.stringify(cam.info||{}, null, 0).slice(0,400)], ['Last error', cam.last_error || '-']];
+      ...cameraRows(cam.info||{}), ['Last error', esc(cam.last_error) || '-']];
     $('#status').innerHTML = kv.map(([k,v]) => `<div>${k}</div><div>${v ?? '-'}</div>`).join('');
     const ev = await (await fetch('/api/events')).json();
     $('#events tbody').innerHTML = ev.slice(0,30).map(e => `<tr><td>${fmt(e.started)}</td><td>${e.duration}s</td><td>${e.peak_percent}%</td><td>${e.video ? `<a href="${rel(e.video)}" target="_blank">video</a>` : ''} ${e.snapshot ? `<a href="${rel(e.snapshot)}" target="_blank">img</a>` : ''}</td></tr>`).join('') || '<tr><td colspan=4 class="muted">no events yet</td></tr>';
     const nt = await (await fetch('/api/notifications')).json();
-    $('#notifs tbody').innerHTML = nt.slice(0,20).map(n => `<tr><td>${fmt(n.ts)}</td><td>${n.destination}</td><td style="color:${n.ok?'var(--ok)':'var(--bad)'}">${n.ok?'ok':'failed'} <span class="muted">${n.result}</span></td></tr>`).join('') || '<tr><td colspan=3 class="muted">nothing sent yet</td></tr>';
+    $('#notifs tbody').innerHTML = nt.slice(0,20).map(n => `<tr><td>${fmt(n.ts)}</td><td>${esc(n.destination)}</td><td style="color:${n.ok?'var(--ok)':'var(--bad)'}">${n.ok?'ok':'failed'} <span class="muted">${short(n.result)}</span></td></tr>`).join('') || '<tr><td colspan=3 class="muted">nothing sent yet</td></tr>';
   } catch(e) { $('#p-cam').textContent = 'server unreachable'; $('#p-cam').className='pill bad'; }
   $('#clock').textContent = new Date().toLocaleTimeString();
 }

@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -92,7 +93,7 @@ def test_dispatcher_fans_out_to_every_destination(tmp_path, fake_http):
         {"type": "ntfy", "name": "ntfy", "url": base, "topic": "t1"},
         {"type": "ntfy", "name": "ntfy-snap", "url": base, "topic": "t2", "attach": "snapshot"},
         {"type": "webhook", "name": "hook", "url": base + "/hook", "include_file": "video"},
-        {"type": "command", "name": "cmd", "command": ["python3", "-c", "import sys; print(sys.argv[1])", "{video}"]},
+        {"type": "command", "name": "cmd", "command": [sys.executable, "-c", "import sys; print(sys.argv[1])", "{video}"]},
         {"type": "telegram", "name": "disabled-one", "enabled": False, "bot_token": "", "chat_ids": []},
     ])
     assert [d.name for d in dests] == ["disk-a", "disk-b", "ntfy", "ntfy-snap", "hook", "cmd"]

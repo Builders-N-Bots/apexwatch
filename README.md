@@ -1,5 +1,10 @@
 # apexwatch
 
+[![tests](https://github.com/Builders-N-Bots/apexwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/Builders-N-Bots/apexwatch/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![python](https://img.shields.io/badge/python-3.10%2B-blue)
+![status](https://img.shields.io/badge/status-alpha-orange)
+
 24/7 security monitoring for the **Apexcam M80 Air** (and other Jieli-based Wi-Fi action cameras) – no SD card,
 no cloud.  The camera streams live over its own Wi-Fi; a Linux box, WSL2, Docker host or Windows PC runs apexwatch,
 which
@@ -19,13 +24,15 @@ camera (Wi-Fi AP 192.168.1.1) ──CTP/UDP──> apexwatch ──> motion dete
                                               └──> dashboard  http://host:8080/                      └──> Google Drive …
 ```
 
+![apexwatch dashboard](docs/images/dashboard.png)
+
 Read **docs/CAMERA.md** first: it summarises the manual, the settings the camera needs for 24/7 use, and which
 connection paths are verified versus assumed for this exact model.
 
 ## Quick start (Linux / WSL2 / Raspberry Pi)
 
 ```bash
-git clone <this repo> apexwatch && cd apexwatch
+git clone https://github.com/Builders-N-Bots/apexwatch.git && cd apexwatch
 scripts/install-linux.sh                 # python venv + ffmpeg + config.yaml
 # press the camera's Up/Wi-Fi button and join its network (Action Cam-xxxx / 12345678), then:
 .venv/bin/apexwatch probe                # talks to the camera, prints its state and a config suggestion
@@ -98,4 +105,19 @@ Layout: `apexwatch/sources` (jieli_ctp, ffmpeg, mjpeg_http) · `detect` · `reco
 * Windows-native and the TCP (port 2229) stream transport are untested.
 * Everything else (detection, recording, all destinations, dashboard, reconnect) is covered by the test suite.
 
-MIT licensed.
+**Got an M80 Air (or another Jieli camera)?**  Run `apexwatch probe` and share the result with the
+[camera report form](https://github.com/Builders-N-Bots/apexwatch/issues/new?template=camera_report.yml) – that is the fastest way to get your model
+marked as verified.
+
+## Contributing, security and support
+
+* Bugs and ideas: [issues](https://github.com/Builders-N-Bots/apexwatch/issues) · how to help: [CONTRIBUTING.md](CONTRIBUTING.md) · changes: [CHANGELOG.md](CHANGELOG.md)
+* Security problems: please report privately, see [SECURITY.md](SECURITY.md).  Never post tokens, passwords or Tailscale
+  addresses in a public issue.
+* If apexwatch keeps an eye on your place, you can support its development by starring the repo – sponsor links will
+  appear here once they are set up.
+
+## License and trademarks
+
+MIT licensed – see [LICENSE](LICENSE).  apexwatch is an independent project and is **not affiliated with, endorsed by
+or supported by Apexcam** or Zhuhai Jieli Technology.  Product names are used only to describe compatibility.
